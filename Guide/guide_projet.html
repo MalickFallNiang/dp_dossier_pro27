@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guide du projet – Bibliothèque Inclusive Accessible</title>
+    <style>
+        :root { color-scheme: light dark; }
+        body { font-family: system-ui, sans-serif; line-height: 1.6; max-width: 50rem; margin: 0 auto; padding: 1rem; }
+        .evitement { position: absolute; left: -999rem; }
+        .evitement:focus { position: static; }
+        a:focus-visible, main:focus-visible, .tableau:focus-visible { outline: 3px solid; outline-offset: 2px; }
+        .tableau, pre { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; }
+        caption { text-align: left; font-weight: bold; margin-bottom: .5rem; }
+        th, td { border: 1px solid; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+        pre { border: 1px solid; padding: .75rem; }
+    </style>
+</head>
+<body>
+    <a class="evitement" href="#contenu">Aller au contenu</a>
+
+    <header>
+        <h1>Guide du projet : Bibliothèque Inclusive Accessible</h1>
+        <p>Projet fil rouge, promotion DWWM 2026-2027. Dernière mise à jour : 14 décembre 2026.</p>
+    </header>
+
+    <nav aria-labelledby="titre-sommaire">
+        <h2 id="titre-sommaire">Sommaire</h2>
+        <ol>
+            <li><a href="#projet">Le projet</a></li>
+            <li><a href="#analyse">Étape 1 : l’analyse</a></li>
+            <li><a href="#socle">Étape 2 : le socle Symfony</a></li>
+            <li><a href="#connexion">Étape 3 : la connexion</a></li>
+            <li><a href="#repositories">Étape 4 : les repositories</a></li>
+            <li><a href="#lancer">Lancer et tester l’application</a></li>
+            <li><a href="#etat">Où nous en sommes</a></li>
+            <li><a href="#suite">Prochaine étape</a></li>
+        </ol>
+    </nav>
+
+    <main id="contenu" tabindex="-1">
+        <section aria-labelledby="projet">
+            <h2 id="projet">Le projet</h2>
+            <p>Une bibliothèque hybride, physique et numérique, pour les personnes empêchées de lire les livres imprimés : livres audio, braille numérique, texte accessible, interface conforme au RGAA 4.1 et lecture en ligne sans téléchargement.</p>
+
+            <div class="tableau" tabindex="0">
+                <table>
+                    <caption>Les rôles</caption>
+                    <thead>
+                        <tr><th scope="col">Rôle</th><th scope="col">Droits</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row">Visiteur</th><td>consulter le catalogue</td></tr>
+                        <tr><th scope="row">Utilisateur</th><td>lire, gérer favoris, historique et paramètres</td></tr>
+                        <tr><th scope="row">Donneur de voix</th><td>déposer et suivre ses enregistrements</td></tr>
+                        <tr><th scope="row">Administrateur</th><td>gérer livres, versions accessibles, utilisateurs, statistiques</td></tr>
+                        <tr><th scope="row">Super administrateur</th><td>gérer les rôles, la sécurité et les journaux</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section aria-labelledby="analyse">
+            <h2 id="analyse">Étape 1 : l’analyse</h2>
+            <p>Avant de coder, on décrit le besoin. Les documents sont dans le dossier <code>2_Analyse</code> :</p>
+            <ul>
+                <li><code>1_Agenda</code> : les fiches de suivi d’activité ;</li>
+                <li><code>2_CDC</code> : le cahier des charges (personas, parcours, arborescence, rôles, contraintes) ;</li>
+                <li><code>3_Diagrams</code> : les diagrammes UML.</li>
+            </ul>
+        </section>
+
+        <section aria-labelledby="socle">
+            <h2 id="socle">Étape 2 : le socle Symfony</h2>
+            <p>L’application est dans <code>3_Application/www</code>. Les choix sont justifiés dans <code>2_Analyse/4_Architecture/socle_symfony.md</code>.</p>
+            <ul>
+                <li><strong>Version :</strong> Symfony 8.1 avec PHP 8.4.</li>
+                <li><strong>Configuration :</strong> attributs PHP pour les routes et les droits, YAML pour les composants.</li>
+                <li><strong>Données :</strong> les entités et une première migration créent la base MySQL <code>bibliotheque_inclusive</code>.</li>
+                <li><strong>Contrôleurs :</strong> les 16 cas d’utilisation ont leurs routes. Les pages non réalisées affichent « Page à construire ».</li>
+            </ul>
+        </section>
+
+        <section aria-labelledby="connexion">
+            <h2 id="connexion">Étape 3 : la connexion (cas d’utilisation UC05)</h2>
+
+            <h3>1. La hiérarchie des rôles</h3>
+            <p>Un compte porte un seul rôle. Pour qu’un donneur ou un administrateur puisse aussi lire, leurs rôles héritent de <code>ROLE_USER</code> (fichier <code>config/packages/security.yaml</code>).</p>
+<pre><code>role_hierarchy:
+    ROLE_DONNEUR: ROLE_USER
+    ROLE_ADMIN: ROLE_USER
+    ROLE_SUPER_ADMIN: ROLE_ADMIN</code></pre>
+            <p>Le super administrateur hérite de l’administrateur, donc aussi de l’utilisateur. L’administrateur n’est pas donneur de voix.</p>
+
+            <h3>2. Les données de test</h3>
+            <p>Le fichier <code>src/DataFixtures/AppFixtures.php</code> crée les quatre rôles et six comptes. Mot de passe commun : <code>MotDePasse-Test-2026</code>. Ces comptes servent au développement, jamais en production.</p>
+            <div class="tableau" tabindex="0">
+                <table>
+                    <caption>Comptes de test</caption>
+                    <thead>
+                        <tr><th scope="col">Adresse e-mail</th><th scope="col">Rôle</th><th scope="col">État</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row">lecteur@example.org</th><td>utilisateur</td><td>actif</td></tr>
+                        <tr><th scope="row">donneur@example.org</th><td>donneur de voix</td><td>actif</td></tr>
+                        <tr><th scope="row">admin@example.org</th><td>administrateur</td><td>actif</td></tr>
+                        <tr><th scope="row">superadmin@example.org</th><td>super administrateur</td><td>actif</td></tr>
+                        <tr><th scope="row">attente@example.org</th><td>utilisateur</td><td>en attente</td></tr>
+                        <tr><th scope="row">desactive@example.org</th><td>utilisateur</td><td>désactivé</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>3. Le formulaire de connexion et la déconnexion</h3>
+            <ul>
+                <li>Symfony vérifie le mot de passe (<code>form_login</code>) ; le contrôleur ne fait qu’afficher le formulaire.</li>
+                <li>La connexion et la déconnexion sont protégées contre les requêtes forgées (jeton CSRF).</li>
+                <li>Accessibilité : champs étiquetés, remplissage automatique, erreur annoncée aux lecteurs d’écran et reprise dans le titre de la page, lien d’évitement.</li>
+            </ul>
+
+            <h3>4. Les comptes non actifs</h3>
+            <p>La classe <code>src/Security/CompteChecker.php</code> refuse les comptes en attente ou désactivés. La vérification a lieu après le mot de passe, pour ne pas révéler l’état d’un compte à un inconnu.</p>
+
+            <h3>5. Les tests</h3>
+            <p>Le fichier <code>tests/Controller/ConnexionTest.php</code> vérifie la connexion, la déconnexion, les refus et les droits de chaque rôle. Résultat au 11 décembre 2026 : 17 tests réussis. Ils utilisent une base séparée, <code>bibliotheque_inclusive_test</code>.</p>
+        </section>
+
+        <section aria-labelledby="repositories">
+            <h2 id="repositories">Étape 4 : les repositories</h2>
+            <p>Un repository est la classe qui regroupe les requêtes sur une entité. Les contrôleurs lui demandent des données sans écrire de requête eux-mêmes. Les fichiers sont dans <code>src/Repository</code>.</p>
+
+            <div class="tableau" tabindex="0">
+                <table>
+                    <caption>Les requêtes ajoutées</caption>
+                    <thead>
+                        <tr><th scope="col">Repository</th><th scope="col">Ce qu’il sait faire</th><th scope="col">Cas d’utilisation</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row">Livre</th><td>rechercher et filtrer le catalogue, trouver une fiche publiée, lister pour la gestion</td><td>UC01, UC02, UC11</td></tr>
+                        <tr><th scope="row">VersionAccessible</th><td>donner les versions non archivées d’un livre</td><td>UC02, UC06, UC11, UC12</td></tr>
+                        <tr><th scope="row">Favori</th><td>lister les favoris d’un compte</td><td>UC07</td></tr>
+                        <tr><th scope="row">Lecture</th><td>historique, reprise, effacement, statistiques de consultation</td><td>UC06, UC08, UC11, UC15</td></tr>
+                        <tr><th scope="row">EnregistrementAudio</th><td>enregistrements d’un donneur, file de validation, nombre de validés</td><td>UC10, UC13, UC15</td></tr>
+                        <tr><th scope="row">Compte</th><td>rechercher les comptes, compter par rôle, renouveler le hachage du mot de passe</td><td>UC05, UC09, UC14, UC16</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p>Les repositories Auteur, Categorie, Role, ParametresAccessibilite et Journal restent vides : les méthodes fournies par Doctrine (<code>findBy</code>, <code>findOneBy</code>, <code>count</code>) suffisent.</p>
+
+            <h3>Les règles appliquées</h3>
+            <ul>
+                <li>Le catalogue ne montre que les livres publiés et ne propose jamais une version archivée.</li>
+                <li>L’historique garde les livres retirés, pour que la page puisse les signaler.</li>
+                <li>Les saisies de recherche sont passées en paramètres liés, ce qui protège contre l’injection SQL.</li>
+                <li>La recherche par ISBN demande l’ISBN écrit comme dans la base (avec ou sans tirets).</li>
+            </ul>
+
+            <h3>Ce que la base ne permet pas encore (statistiques, UC15)</h3>
+            <ul>
+                <li>Le temps d’écoute n’est pas enregistré.</li>
+                <li>La date de validation d’un enregistrement n’est pas conservée : le comptage utilise la date de dépôt.</li>
+                <li>Il y a une seule lecture par compte et par version : une période porte sur la dernière lecture.</li>
+            </ul>
+
+            <h3>Les tests</h3>
+            <p>Le dossier <code>tests/Repository</code> vérifie ces requêtes. Chaque test crée ses données puis les annule à la fin : la base de test n’est pas modifiée. Résultat au 14 décembre 2026 : 30 tests réussis, connexion comprise.</p>
+        </section>
+
+        <section aria-labelledby="lancer">
+            <h2 id="lancer">Lancer et tester l’application</h2>
+            <p>Démarrer WampServer (pour MySQL), puis se placer dans <code>3_Application/www</code>.</p>
+
+            <h3>Recharger les comptes de test</h3>
+            <p><strong>Attention :</strong> cette commande efface le contenu de la base avant de le recréer.</p>
+<pre><code>php bin/console doctrine:fixtures:load</code></pre>
+
+            <h3>Ouvrir l’application</h3>
+<pre><code>php -S localhost:8000 -t public</code></pre>
+            <p>Puis ouvrir <code>http://localhost:8000/connexion</code> dans le navigateur.</p>
+
+            <h3>Préparer la base de test, puis lancer les tests</h3>
+<pre><code>php bin/console doctrine:database:create --env=test --if-not-exists
+php bin/console doctrine:migrations:migrate --env=test
+php bin/console doctrine:fixtures:load --env=test
+php bin/phpunit</code></pre>
+        </section>
+
+        <section aria-labelledby="etat">
+            <h2 id="etat">Où nous en sommes</h2>
+            <ul>
+                <li><strong>Fait :</strong> analyse, socle Symfony, base de données, connexion et déconnexion, repositories.</li>
+                <li><strong>Reste à faire pour UC05 :</strong> le mot de passe oublié (il faut d’abord configurer l’envoi d’e-mails) et la limitation des tentatives de connexion.</li>
+                <li><strong>À prévoir avec la gestion des utilisateurs (UC14) :</strong> fermer la session déjà ouverte d’un compte que l’on désactive.</li>
+                <li><strong>À décider avant les statistiques (UC15) :</strong> ajouter ou non le temps d’écoute et la date de validation à la base.</li>
+            </ul>
+        </section>
+
+        <section aria-labelledby="suite">
+            <h2 id="suite">Prochaine étape</h2>
+            <p>Proposition : le catalogue et la fiche d’un livre (UC01 et UC02), avec des livres de démonstration. Les requêtes sont prêtes, il reste les contrôleurs et les pages. La création de compte (UC04) reste à faire ensuite.</p>
+        </section>
+    </main>
+</body>
+</html>

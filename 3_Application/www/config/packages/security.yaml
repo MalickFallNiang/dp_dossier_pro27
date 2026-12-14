@@ -1,5 +1,7 @@
 security:
     role_hierarchy:
+        ROLE_DONNEUR: ROLE_USER
+        ROLE_ADMIN: ROLE_USER
         ROLE_SUPER_ADMIN: ROLE_ADMIN
 
     # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
@@ -19,11 +21,16 @@ security:
             lazy: true
             provider: comptes
 
-            # Activate different ways to authenticate:
-            # https://symfony.com/doc/current/security.html#the-firewall
-
-            # https://symfony.com/doc/current/security/impersonating_user.html
-            # switch_user: true
+            user_checker: App\Security\CompteChecker
+            form_login:
+                login_path: connexion
+                check_path: connexion
+                enable_csrf: true
+                default_target_path: catalogue
+            logout:
+                path: deconnexion
+                target: catalogue
+                enable_csrf: true
 
     # Note: Only the *first* matching rule is applied
     access_control:
